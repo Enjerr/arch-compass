@@ -40,6 +40,35 @@ export interface ImpactMetrics {
   maintenance: number;
 }
 
+export type BlueprintLayerId = 'domain' | 'application' | 'infrastructure';
+
+export interface BlueprintArtifact {
+  id: string;
+  name: string;
+  kind: 'Entity' | 'Interface' | 'Service' | 'Controller' | 'Adapter' | 'Config';
+  layer: BlueprintLayerId;
+  packagePath: string;
+  clientRole: string;
+  architectRole: string;
+  methods: string[];
+  codeSnippet: string;
+}
+
+export interface BlueprintLayer {
+  id: BlueprintLayerId;
+  title: string;
+  clientSummary: string;
+  architectSummary: string;
+  artifacts: BlueprintArtifact[];
+}
+
+export interface SoftwareBlueprint {
+  stackLabel: string;
+  isJavaSpring: boolean;
+  basePackage: string;
+  layers: BlueprintLayer[];
+}
+
 export interface ArchitectureAnalysis {
   activeNodes: DecisionNode[];
   gains: string[];
@@ -48,6 +77,7 @@ export interface ArchitectureAnalysis {
   recommendation: StackRecommendation;
   finops: FinOpsEstimate;
   metrics: ImpactMetrics;
+  blueprint: SoftwareBlueprint;
 }
 
 function clamp(value: number, min = 8, max = 98): number {
@@ -175,6 +205,45 @@ export function analyzeArchitecture(selectedIds: string[]): ArchitectureAnalysis
     });
   }
 
+  if (has('team-small') && has('proc-kafka')) {
+    conflicts.push({
+      id: 'conflict-small-team-kafka',
+      severity: 'critical',
+      title: 'Sobreingeniería: Apache Kafka con Equipo de 1-2 Devs',
+      description:
+        'Operar brokers Kafka, particiones, Schema Registry y consumer lag supera la capacidad operativa de un equipo Lean.',
+      mitigation:
+        'Usa colas gestionadas ligeras (SQS / BullMQ / Redis Streams) o un servicio Kafka Serverless (Upstash/Confluent Cloud) si el replay de eventos es obligatorio.',
+      involvedNodeIds: ['team-small', 'proc-kafka'],
+    });
+  }
+
+  if (has('budget-tight') && has('proc-kafka')) {
+    conflicts.push({
+      id: 'conflict-budget-kafka',
+      severity: 'warning',
+      title: 'Impacto FinOps: Clúster Kafka con Presupuesto Ajustado',
+      description:
+        'Un clúster Kafka estable requiere múltiples nodos con buen IOPS y RAM, elevando el OPEX base por encima de un presupuesto Lean.',
+      mitigation:
+        'Sustituye Kafka por colas Serverless (AWS SQS) o Redis Streams hasta validar volumen real de eventos.',
+      involvedNodeIds: ['budget-tight', 'proc-kafka'],
+    });
+  }
+
+  if (has('team-small') && has('infra-cloud-k8s')) {
+    conflicts.push({
+      id: 'conflict-small-team-k8s',
+      severity: 'warning',
+      title: 'Carga Operativa Alta: Kubernetes para Equipo Pequeño',
+      description:
+        'Mantener clústeres EKS/GKE/AKS, Ingress, Helm y políticas de red consume tiempo valioso de desarrollo.',
+      mitigation:
+        'Empaqueta en Docker pero despliega sobre PaaS de contenedores sin gestión de nodos (AWS App Runner, Cloud Run o Railway).',
+      involvedNodeIds: ['team-small', 'infra-cloud-k8s'],
+    });
+  }
+
   // 3. Stack & Architectural Pattern Recommendation
   let primaryStack = 'TypeScript + Next.js (Full-Stack) + Node.js/Fastify';
   let alternativeStack = 'Python (FastAPI) + React SPA (Vite)';
@@ -196,25 +265,30 @@ export function analyzeArchitecture(selectedIds: string[]): ArchitectureAnalysis
     alternativeStack = 'Flutter (Dart) + Go / Node.js API';
     justification =
       'Expo acelera el ciclo de compilación OTA y comparte lógica/tipos TypeScript con el Backend-for-Frontend.';
-  } else if (has('prod-api') && !has('prod-webapp')) {
-    primaryStack = 'NestJS / Fastify (TypeScript) o Go (Fiber/Gin)';
-    alternativeStack = 'Java (Spring Boot) / .NET 9 para entornos Enterprise';
+  } else if (has('prod-api') && (has('time-ent') || has('proc-kafka') || has('team-large'))) {
+    primaryStack = 'Java 21 (o Java 8+) + Spring Boot 3 (REST API + Spring Data + Kafka/Redis)';
+    alternativeStack = 'NestJS (TypeScript) o Go (Fiber/Gin) para menor huella de memoria';
     justification =
-      'Contratos OpenAPI estrictos, alto throughput y excelente soporte de observabilidad OpenTelemetry.';
+      'Ecosistema Enterprise maduro, tipado fuerte, transacciones ACID robustas con JPA/Hibernate y soporte de primer nivel para Redis, Kafka y contenedores.';
+  } else if (has('prod-api') && !has('prod-webapp')) {
+    primaryStack = 'Java 21 / Spring Boot 3 o NestJS / Fastify (TypeScript)';
+    alternativeStack = 'Go (Fiber/Gin) o .NET 9 para servicios de alto throughput';
+    justification =
+      'Contratos OpenAPI estrictos, alto rendimiento y excelente soporte de observabilidad OpenTelemetry.';
   }
 
   let pattern = 'Monolito Modular (Modular Monolith)';
   let patternRationale =
     'Mantiene límites de dominio estrictos en un único despliegue, evitando latencia de red y complejidad operacional prematura.';
 
-  if (has('prod-api') && (has('team-large') || has('perf-high-concurrency')) && !has('team-small')) {
+  if (has('proc-kafka') || has('prod-iot') || (has('proc-async') && has('func-realtime'))) {
+    pattern = 'Arquitectura Event-Driven (EDA) + Hexagonal';
+    patternRationale =
+      'Desacopla productores de consumidores mediante eventos de dominio en Kafka/Colas y protege el negocio con Puertos y Adaptadores.';
+  } else if (has('prod-api') && (has('team-large') || has('perf-high-concurrency')) && !has('team-small')) {
     pattern = 'Microservicios Orientados a Dominio (DDD) + API Gateway';
     patternRationale =
       'Con múltiples squads o alta concurrencia heterogénea, el despliegue independiente evita cuellos de botella entre equipos.';
-  } else if (has('prod-iot') || (has('proc-async') && has('func-realtime'))) {
-    pattern = 'Arquitectura Event-Driven (EDA) + Workers Desacoplados';
-    patternRationale =
-      'Desacopla productores de consumidores mediante brokers de eventos, absorbiendo ráfagas de tráfico sin degradar la API.';
   } else if (has('time-ent') || has('func-payments')) {
     pattern = 'Arquitectura Hexagonal (Ports & Adapters)';
     patternRationale =
@@ -227,7 +301,7 @@ export function analyzeArchitecture(selectedIds: string[]): ArchitectureAnalysis
 
   // Data Strategy
   const dataParts: string[] = [];
-  if (has('data-relational')) dataParts.push('PostgreSQL (ACID + JSONB)');
+  if (has('data-relational')) dataParts.push('PostgreSQL / AWS Aurora / Oracle (ACID)');
   if (has('data-nosql')) dataParts.push('MongoDB / DynamoDB (Documental)');
   if (has('data-timeseries')) dataParts.push('TimescaleDB / InfluxDB (Series Temporales)');
   if (has('data-vector')) {
@@ -320,6 +394,8 @@ export function analyzeArchitecture(selectedIds: string[]): ArchitectureAnalysis
     profiles.push('DevOps / Cloud SRE');
   }
 
+  const blueprint = buildSoftwareBlueprint(activeSet, primaryStack);
+
   return {
     activeNodes,
     gains: Array.from(gainsSet),
@@ -351,6 +427,269 @@ export function analyzeArchitecture(selectedIds: string[]): ArchitectureAnalysis
       timeToMarket: clamp(timeToMarket),
       maintenance: clamp(maintenance),
     },
+    blueprint,
+  };
+}
+
+function buildSoftwareBlueprint(
+  activeSet: Set<string>,
+  primaryStack: string,
+): SoftwareBlueprint {
+  const has = (id: string) => activeSet.has(id);
+  const isJavaSpring =
+    primaryStack.includes('Java') ||
+    has('proc-kafka') ||
+    (has('prod-api') && (has('time-ent') || has('team-large')));
+
+  const hasRedis = has('cache-redis') || has('cache-cdn');
+  const hasKafka = has('proc-kafka');
+  const hasAsync = has('proc-async') || hasKafka;
+  const hasPayments = has('func-payments');
+  const hasContainers = has('infra-cloud-k8s') || has('time-ent') || has('prod-api');
+
+  const domainArtifacts: BlueprintArtifact[] = [
+    {
+      id: 'dom-entity',
+      name: isJavaSpring ? 'OrderAggregate.java' : 'order.entity.ts',
+      kind: 'Entity',
+      layer: 'domain',
+      packagePath: isJavaSpring ? 'com.archcompass.domain.model' : 'src/domain/model',
+      clientRole: 'Modelo central del negocio con las reglas que nunca pueden romperse.',
+      architectRole: 'Entidad / Aggregate Root puro sin dependencias de frameworks ni BD.',
+      methods: isJavaSpring
+        ? [
+            'public static OrderAggregate create(CustomerId id, Money total)',
+            'public void confirmPayment(TransactionRef ref)',
+            'public void cancel(String reason)',
+          ]
+        : [
+            'static create(customerId: string, total: number): OrderEntity',
+            'confirmPayment(txRef: string): void',
+            'cancel(reason: string): void',
+          ],
+      codeSnippet: isJavaSpring
+        ? `package com.archcompass.domain.model;\n\npublic class OrderAggregate {\n  private final OrderId id;\n  private OrderStatus status;\n  private Money total;\n\n  public void confirmPayment(String txRef) {\n    if (this.status != OrderStatus.PENDING) throw new IllegalStateException();\n    this.status = OrderStatus.PAID;\n  }\n}`
+        : `export class OrderEntity {\n  constructor(public readonly id: string, private status: 'PENDING' | 'PAID') {}\n  confirmPayment(txRef: string): void {\n    if (this.status !== 'PENDING') throw new Error('Invalid state');\n    this.status = 'PAID';\n  }\n}`,
+    },
+    {
+      id: 'dom-repo-port',
+      name: isJavaSpring ? 'OrderRepositoryPort.java' : 'order-repository.port.ts',
+      kind: 'Interface',
+      layer: 'domain',
+      packagePath: isJavaSpring ? 'com.archcompass.domain.port.out' : 'src/domain/ports',
+      clientRole: 'Contrato que define cómo guardar y buscar datos sin atarse a una marca de BD.',
+      architectRole: 'Outbound Port (Interface) para invertir la dependencia hacia PostgreSQL/Aurora/Oracle.',
+      methods: isJavaSpring
+        ? [
+            'OrderAggregate save(OrderAggregate order)',
+            'Optional<OrderAggregate> findById(OrderId id)',
+            'List<OrderAggregate> findPendingByCustomer(CustomerId id)',
+          ]
+        : [
+            'save(order: OrderEntity): Promise<OrderEntity>',
+            'findById(id: string): Promise<OrderEntity | null>',
+          ],
+      codeSnippet: isJavaSpring
+        ? `package com.archcompass.domain.port.out;\n\npublic interface OrderRepositoryPort {\n  OrderAggregate save(OrderAggregate order);\n  Optional<OrderAggregate> findById(OrderId id);\n}`
+        : `export interface OrderRepositoryPort {\n  save(order: OrderEntity): Promise<OrderEntity>;\n  findById(id: string): Promise<OrderEntity | null>;\n}`,
+    },
+  ];
+
+  if (hasAsync) {
+    domainArtifacts.push({
+      id: 'dom-event-port',
+      name: isJavaSpring ? 'DomainEventPublisherPort.java' : 'event-publisher.port.ts',
+      kind: 'Interface',
+      layer: 'domain',
+      packagePath: isJavaSpring ? 'com.archcompass.domain.port.out' : 'src/domain/ports',
+      clientRole: 'Contrato para avisar al resto del sistema cuando ocurre algo importante.',
+      architectRole: hasKafka
+        ? 'Puerto de publicación de eventos de dominio hacia Apache Kafka.'
+        : 'Puerto de publicación asíncrona hacia cola de mensajes.',
+      methods: isJavaSpring
+        ? ['void publish(DomainEvent event)', 'void publishBatch(List<DomainEvent> events)']
+        : ['publish(event: DomainEvent): Promise<void>'],
+      codeSnippet: isJavaSpring
+        ? `package com.archcompass.domain.port.out;\n\npublic interface DomainEventPublisherPort {\n  void publish(DomainEvent event);\n}`
+        : `export interface DomainEventPublisherPort {\n  publish(event: DomainEvent): Promise<void>;\n}`,
+    });
+  }
+
+  const appArtifacts: BlueprintArtifact[] = [
+    {
+      id: 'app-usecase-in',
+      name: isJavaSpring ? 'CreateOrderUseCase.java' : 'create-order.usecase.ts',
+      kind: 'Interface',
+      layer: 'application',
+      packagePath: isJavaSpring ? 'com.archcompass.application.port.in' : 'src/application/ports',
+      clientRole: 'Puerta de entrada de negocio: qué acciones puede pedir la app.',
+      architectRole: 'Inbound Port (Use Case Interface) desacoplado del protocolo HTTP/REST.',
+      methods: isJavaSpring
+        ? ['OrderResult execute(CreateOrderCommand command)']
+        : ['execute(command: CreateOrderCommand): Promise<OrderResult>'],
+      codeSnippet: isJavaSpring
+        ? `package com.archcompass.application.port.in;\n\npublic interface CreateOrderUseCase {\n  OrderResult execute(CreateOrderCommand command);\n}`
+        : `export interface CreateOrderUseCase {\n  execute(cmd: CreateOrderCommand): Promise<OrderResult>;\n}`,
+    },
+    {
+      id: 'app-service',
+      name: isJavaSpring ? 'OrderApplicationService.java' : 'order-application.service.ts',
+      kind: 'Service',
+      layer: 'application',
+      packagePath: isJavaSpring ? 'com.archcompass.application.service' : 'src/application/services',
+      clientRole: 'Orquesta el paso a paso: valida, guarda en BD, actualiza caché y avisa eventos.',
+      architectRole: isJavaSpring
+        ? '@Service transaccional (@Transactional) que implementa CreateOrderUseCase.'
+        : 'Servicio de aplicación que coordina puertos de salida y transacciones.',
+      methods: [
+        isJavaSpring
+          ? '@Transactional public OrderResult execute(CreateOrderCommand cmd)'
+          : 'async execute(cmd: CreateOrderCommand): Promise<OrderResult>',
+        ...(hasPayments ? ['void processPaymentCallback(PaymentWebhookDto dto)'] : []),
+      ],
+      codeSnippet: isJavaSpring
+        ? `@Service\npublic class OrderApplicationService implements CreateOrderUseCase {\n  private final OrderRepositoryPort repo;\n  ${hasRedis ? 'private final CachePort cache;\n  ' : ''}${hasAsync ? 'private final DomainEventPublisherPort events;\n  ' : ''}\n  @Transactional\n  public OrderResult execute(CreateOrderCommand cmd) {\n    var saved = repo.save(OrderAggregate.create(cmd.customerId(), cmd.total()));\n    ${hasAsync ? 'events.publish(new OrderCreatedEvent(saved.getId()));\n    ' : ''}return OrderResult.from(saved);\n  }\n}`
+        : `export class OrderApplicationService implements CreateOrderUseCase {\n  constructor(private readonly repo: OrderRepositoryPort) {}\n  async execute(cmd: CreateOrderCommand) {\n    const order = OrderEntity.create(cmd.customerId, cmd.total);\n    return this.repo.save(order);\n  }\n}`,
+    },
+  ];
+
+  const infraArtifacts: BlueprintArtifact[] = [
+    {
+      id: 'inf-rest-controller',
+      name: isJavaSpring ? 'OrderRestController.java' : 'order.controller.ts',
+      kind: 'Controller',
+      layer: 'infrastructure',
+      packagePath: isJavaSpring ? 'com.archcompass.infrastructure.in.rest' : 'src/infrastructure/http',
+      clientRole: 'Punto de entrada web (API REST) que recibe peticiones y valida permisos.',
+      architectRole: isJavaSpring
+        ? '@RestController con @RequestMapping("/api/v1/orders"), DTOs y validación Bean/OpenAPI.'
+        : 'Controlador RESTful con validación de esquema y mapeo HTTP.',
+      methods: isJavaSpring
+        ? [
+            '@PostMapping public ResponseEntity<OrderResponse> create(@Valid @RequestBody CreateOrderRequest req)',
+            '@GetMapping("/{id}") public ResponseEntity<OrderResponse> getById(@PathVariable UUID id)',
+          ]
+        : ['POST /api/v1/orders -> create(req, res)', 'GET /api/v1/orders/:id -> getById(req, res)'],
+      codeSnippet: isJavaSpring
+        ? `@RestController\n@RequestMapping("/api/v1/orders")\npublic class OrderRestController {\n  private final CreateOrderUseCase createOrder;\n\n  @PostMapping\n  public ResponseEntity<OrderResponse> create(@Valid @RequestBody CreateOrderRequest req) {\n    return ResponseEntity.status(201).body(OrderResponse.from(createOrder.execute(req.toCommand())));\n  }\n}`
+        : `router.post('/api/v1/orders', async (req, res) => {\n  const result = await createOrder.execute(req.body);\n  res.status(201).json(result);\n});`,
+    },
+    {
+      id: 'inf-sql-adapter',
+      name: isJavaSpring ? 'PostgresOrderRepositoryAdapter.java' : 'postgres-order.adapter.ts',
+      kind: 'Adapter',
+      layer: 'infrastructure',
+      packagePath: isJavaSpring ? 'com.archcompass.infrastructure.out.persistence' : 'src/infrastructure/db',
+      clientRole: 'Conector real hacia la base de datos relacional (PostgreSQL / Aurora / Oracle).',
+      architectRole: isJavaSpring
+        ? 'Adaptador JPA/Hibernate que implementa OrderRepositoryPort con Spring Data JpaRepository.'
+        : 'Implementación concreta del repositorio sobre PostgreSQL / ORM.',
+      methods: isJavaSpring
+        ? [
+            'public OrderAggregate save(OrderAggregate order)',
+            'public Optional<OrderAggregate> findById(OrderId id)',
+          ]
+        : ['async save(order: OrderEntity)', 'async findById(id: string)'],
+      codeSnippet: isJavaSpring
+        ? `@Repository\npublic class PostgresOrderRepositoryAdapter implements OrderRepositoryPort {\n  private final SpringDataOrderJpaRepository jpa;\n  @Override public OrderAggregate save(OrderAggregate order) {\n    return jpa.save(OrderJpaEntity.fromDomain(order)).toDomain();\n  }\n}`
+        : `export class PostgresOrderRepositoryAdapter implements OrderRepositoryPort {\n  async save(order: OrderEntity) { /* SQL INSERT/UPSERT */ return order; }\n  async findById(id: string) { /* SQL SELECT */ return null; }\n}`,
+    },
+  ];
+
+  if (hasRedis) {
+    infraArtifacts.push({
+      id: 'inf-redis-adapter',
+      name: isJavaSpring ? 'RedisOrderCacheAdapter.java' : 'redis-cache.adapter.ts',
+      kind: 'Adapter',
+      layer: 'infrastructure',
+      packagePath: isJavaSpring ? 'com.archcompass.infrastructure.out.cache' : 'src/infrastructure/cache',
+      clientRole: 'Guarda copias en memoria RAM (Redis) para acelerar lecturas repetidas.',
+      architectRole: isJavaSpring
+        ? 'Adaptador RedisTemplate / @Cacheable con TTL configurable y serialización JSON.'
+        : 'Cliente Redis Cache-Aside con TTLs y invalidación por clave.',
+      methods: isJavaSpring
+        ? [
+            'public Optional<OrderResult> getCached(OrderId id)',
+            'public void put(OrderId id, OrderResult value, Duration ttl)',
+            'public void evict(OrderId id)',
+          ]
+        : ['get<T>(key: string): Promise<T | null>', 'set(key: string, val: unknown, ttlSec: number)'],
+      codeSnippet: isJavaSpring
+        ? `@Component\npublic class RedisOrderCacheAdapter {\n  private final StringRedisTemplate redis;\n  public void put(String key, String json, Duration ttl) {\n    redis.opsForValue().set("order:" + key, json, ttl);\n  }\n}`
+        : `export class RedisCacheAdapter {\n  async set(key: string, value: unknown, ttlSec = 300) {\n    await redis.set(\`order:\${key}\`, JSON.stringify(value), 'EX', ttlSec);\n  }\n}`,
+    });
+  }
+
+  if (hasKafka) {
+    infraArtifacts.push({
+      id: 'inf-kafka-adapter',
+      name: isJavaSpring ? 'KafkaOrderEventAdapter.java' : 'kafka-event.adapter.ts',
+      kind: 'Adapter',
+      layer: 'infrastructure',
+      packagePath: isJavaSpring ? 'com.archcompass.infrastructure.out.messaging' : 'src/infrastructure/kafka',
+      clientRole: 'Publica y escucha eventos en tiempo real en Apache Kafka sin bloquear al usuario.',
+      architectRole: isJavaSpring
+        ? 'KafkaTemplate<String, DomainEvent> + @KafkaListener con Consumer Group y Dead-Letter Topic.'
+        : 'Productor/Consumidor Kafka con particionado por aggregateId.',
+      methods: isJavaSpring
+        ? [
+            'public void publish(DomainEvent event)',
+            '@KafkaListener(topics = "orders.events", groupId = "orders-svc") public void onEvent(ConsumerRecord<String, String> record)',
+          ]
+        : ['publish(topic: string, key: string, payload: unknown)', 'subscribe(topic: string, handler: Handler)'],
+      codeSnippet: isJavaSpring
+        ? `@Component\npublic class KafkaOrderEventAdapter implements DomainEventPublisherPort {\n  private final KafkaTemplate<String, Object> kafka;\n  @Override public void publish(DomainEvent event) {\n    kafka.send("orders.events", event.aggregateId(), event);\n  }\n}`
+        : `export class KafkaEventAdapter {\n  async publish(event: DomainEvent) {\n    await producer.send({ topic: 'orders.events', messages: [{ key: event.id, value: JSON.stringify(event) }] });\n  }\n}`,
+    });
+  }
+
+  if (hasContainers) {
+    infraArtifacts.push({
+      id: 'inf-docker-k8s',
+      name: 'Dockerfile & k8s-deployment.yaml',
+      kind: 'Config',
+      layer: 'infrastructure',
+      packagePath: 'deploy/containers',
+      clientRole: 'Empaquetado estándar para ejecutar el sistema igual en cualquier nube.',
+      architectRole: 'Imagen multi-stage Docker OCI + Deployment/HPA Kubernetes (AWS EKS / GCP GKE / Azure AKS).',
+      methods: [
+        'Multi-stage build (JRE 21 / Node Alpine)',
+        'Readiness & Liveness Probes (/actuator/health)',
+        'HorizontalPodAutoscaler (CPU/Memory)',
+      ],
+      codeSnippet: isJavaSpring
+        ? `FROM eclipse-temurin:21-jre-alpine\nWORKDIR /app\nCOPY target/platform-service.jar app.jar\nEXPOSE 8080\nENTRYPOINT ["java", "-XX:+UseZGC", "-jar", "app.jar"]`
+        : `FROM node:22-alpine\nWORKDIR /app\nCOPY dist ./dist\nEXPOSE 3000\nCMD ["node", "dist/main.js"]`,
+    });
+  }
+
+  return {
+    stackLabel: primaryStack,
+    isJavaSpring,
+    basePackage: isJavaSpring ? 'com.archcompass.platform' : 'src/platform',
+    layers: [
+      {
+        id: 'domain',
+        title: '1. Dominio (Modelo y Reglas de Negocio)',
+        clientSummary: 'El corazón del negocio: qué es un pedido, sus reglas y contratos independientes.',
+        architectSummary: 'Entidades, Value Objects y Puertos (Interfaces) sin dependencias externas.',
+        artifacts: domainArtifacts,
+      },
+      {
+        id: 'application',
+        title: '2. Aplicación (Casos de Uso y Orquestación)',
+        clientSummary: 'Coordina las acciones del usuario conectando el negocio con las herramientas.',
+        architectSummary: 'Inbound Ports y Application Services transaccionales.',
+        artifacts: appArtifacts,
+      },
+      {
+        id: 'infrastructure',
+        title: '3. Infraestructura (API, BD, Caché, Kafka y Cloud)',
+        clientSummary: 'Los conectores reales hacia internet, bases de datos, Redis, Kafka y la nube.',
+        architectSummary: 'Controladores REST, Adaptadores JPA/Redis/Kafka y manifiestos Docker/K8s.',
+        artifacts: infraArtifacts,
+      },
+    ],
   };
 }
 
@@ -404,7 +743,19 @@ ${analysis.losses.map((l) => `- ${l}`).join('\n') || '- N/A'}
 ## 4. Detector de Conflictos y Sobreingeniería
 ${conflictsMd}
 
-## 5. Estimación de Esfuerzo y FinOps
+## 5. Blueprint de Construcción (Capas, Clases e Interfaces)
+- **Paquete base:** \`${analysis.blueprint.basePackage}\` (${analysis.blueprint.stackLabel})
+${analysis.blueprint.layers
+  .map(
+    (layer) =>
+      `### ${layer.title}\n` +
+      layer.artifacts
+        .map((a) => `- \`${a.name}\` (${a.kind} — \`${a.packagePath}\`): ${a.architectRole}`)
+        .join('\n'),
+  )
+  .join('\n\n')}
+
+## 6. Estimación de Esfuerzo y FinOps
 - **Esfuerzo estimado:** ${analysis.finops.effortLabel}
 - **Perfiles recomendados:** ${analysis.finops.profiles.join(', ')}
 - **Inversión inicial (CAPEX):** ${analysis.finops.capexMin.toLocaleString('es-ES')} € – ${analysis.finops.capexMax.toLocaleString('es-ES')} €

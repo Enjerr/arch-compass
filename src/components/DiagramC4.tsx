@@ -76,10 +76,12 @@ export function DiagramC4({ selectedIds, analysis, mode }: DiagramC4Props) {
   const hasIot = has('prod-iot');
   const hasCdn = has('cache-cdn') || has('perf-lat-sub50');
   const hasRedis = has('cache-redis') || has('cache-cdn');
-  const hasAsync = has('proc-async') || has('prod-iot');
+  const hasKafka = has('proc-kafka');
+  const hasAsync = has('proc-async') || has('prod-iot') || hasKafka;
   const hasAi = has('prod-ai') || has('func-rag');
   const hasRealtime = has('func-realtime');
   const hasSearch = has('func-search');
+  const hasK8s = has('infra-cloud-k8s');
 
   const hasSql = has('data-relational') || (!has('data-nosql') && !has('data-timeseries') && !has('data-vector'));
   const hasNosql = has('data-nosql');
@@ -87,10 +89,20 @@ export function DiagramC4({ selectedIds, analysis, mode }: DiagramC4Props) {
   const hasVector = has('data-vector') || has('func-rag');
 
   const coreTitle = has('prod-api') && !has('team-small')
-    ? 'Microservicios / Dominio'
+    ? analysis.blueprint.isJavaSpring
+      ? 'Spring Boot Microservicios'
+      : 'Microservicios / Dominio'
     : analysis.recommendation.pattern.includes('Event-Driven')
-      ? 'Core Event-Driven'
+      ? analysis.blueprint.isJavaSpring
+        ? 'Spring Boot Event-Driven'
+        : 'Core Event-Driven'
       : 'Core App (Monolito Modular)';
+
+  const coreSubtitle = hasK8s
+    ? 'Docker + K8s (AWS/GCP/Azure)'
+    : has('func-payments')
+      ? 'Incl. Payments & Ledger'
+      : 'Lógica de Dominio';
 
   const authTag = has('auth-sso')
     ? 'SSO SAML / OIDC'
@@ -382,7 +394,7 @@ export function DiagramC4({ selectedIds, analysis, mode }: DiagramC4Props) {
             w={190}
             h={56}
             title={coreTitle}
-            subtitle={has('func-payments') ? 'Incl. Payments & Ledger' : 'Lógica de Dominio'}
+            subtitle={coreSubtitle}
             active={true}
             accent="cyan"
           />
@@ -391,8 +403,8 @@ export function DiagramC4({ selectedIds, analysis, mode }: DiagramC4Props) {
             y={210}
             w={175}
             h={56}
-            title="Colas & Workers"
-            subtitle="BullMQ / SQS / Jobs"
+            title={hasKafka ? 'Apache Kafka Bus' : 'Colas & Workers'}
+            subtitle={hasKafka ? 'Topics + Event Streaming' : 'BullMQ / SQS / Jobs'}
             active={hasAsync}
             accent="amber"
           />
@@ -403,8 +415,8 @@ export function DiagramC4({ selectedIds, analysis, mode }: DiagramC4Props) {
             y={322}
             w={135}
             h={56}
-            title="PostgreSQL"
-            subtitle="Relacional ACID"
+            title="PostgreSQL / Aurora"
+            subtitle="Relacional ACID / Oracle"
             active={hasSql}
             accent="emerald"
           />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Briefcase, Code2, Compass, ShieldAlert, Sparkles } from 'lucide-react';
+import { BarChart3, Briefcase, Code2, Compass, FolderTree, ShieldAlert, Sparkles } from 'lucide-react';
 import {
   DECISION_LEVELS,
   DECISION_NODES,
@@ -12,12 +12,14 @@ import { analyzeArchitecture } from './engine/recommender';
 import { DecisionTree } from './components/DecisionTree';
 import { DiagramC4 } from './components/DiagramC4';
 import { AnalysisPanel } from './components/AnalysisPanel';
+import { BlueprintPanel } from './components/BlueprintPanel';
 import { Watermark } from './components/Watermark';
 
 const INITIAL_SELECTED = ['prod-webapp', 'auth-oauth', 'perf-lat-std', 'cache-redis', 'proc-sync', 'data-relational', 'team-small', 'time-mvp', 'budget-tight'];
 
 export function App() {
   const [mode, setMode] = useState<ViewMode>('architect');
+  const [activeTab, setActiveTab] = useState<'analysis' | 'blueprint'>('analysis');
   const [selectedIds, setSelectedIds] = useState<string[]>(INITIAL_SELECTED);
   const [lastSelectedId, setLastSelectedId] = useState<string | null>('cache-redis');
   const [expandedLevels, setExpandedLevels] = useState<DecisionLevelId[]>([
@@ -184,15 +186,56 @@ export function App() {
             />
           </div>
 
-          {/* Right Column: Live C4 Diagram + Analysis & FinOps */}
-          <div className="flex flex-col gap-6 lg:col-span-7">
+          {/* Right Column: Live C4 Diagram + Tabbed Analysis / Blueprint */}
+          <div className="flex flex-col gap-5 lg:col-span-7">
             <DiagramC4 selectedIds={selectedIds} analysis={analysis} mode={mode} />
-            <AnalysisPanel
-              mode={mode}
-              selectedIds={selectedIds}
-              lastSelectedNode={lastSelectedNode}
-              analysis={analysis}
-            />
+
+            {/* Right Panel View Tabs */}
+            <div
+              role="tablist"
+              aria-label="Vistas de análisis"
+              className="inline-flex w-full rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-1 backdrop-blur-sm sm:w-fit"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'analysis'}
+                onClick={() => setActiveTab('analysis')}
+                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:flex-initial ${
+                  activeTab === 'analysis'
+                    ? 'bg-zinc-800 text-white shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5 text-cyan-400" />
+                Análisis, Trade-offs & FinOps
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'blueprint'}
+                onClick={() => setActiveTab('blueprint')}
+                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:flex-initial ${
+                  activeTab === 'blueprint'
+                    ? 'bg-zinc-800 text-white shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <FolderTree className="h-3.5 w-3.5 text-violet-400" />
+                Blueprint de Construcción (Capas & Clases)
+              </button>
+            </div>
+
+            {activeTab === 'analysis' ? (
+              <AnalysisPanel
+                mode={mode}
+                selectedIds={selectedIds}
+                lastSelectedNode={lastSelectedNode}
+                analysis={analysis}
+              />
+            ) : (
+              <BlueprintPanel blueprint={analysis.blueprint} mode={mode} />
+            )}
           </div>
         </div>
       </main>
