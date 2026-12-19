@@ -1,0 +1,41 @@
+AVISO DE PROPIEDAD INTELECTUAL Y ATRIBUCIONES (NOTICE)
+======================================================
+
+Proyecto: ArchCompass (Asistente Multimodal de Decisiones de Arquitectura & FinOps)
+Autor y titular de los derechos: Enmanuel Jesús Ramos Rozalén (Enjerr)
+GitHub: https://github.com/Enjerr
+LinkedIn: https://www.linkedin.com/in/enmanuel-jesus-ramos-rozalen-5948a5ba
+Repositorio: https://github.com/Enjerr/arch-compass
+
+1. Obra original de Enmanuel Jesús Ramos Rozalén (Enjerr)
+--------------------------------------------------------
+Copyright (c) 2026 Enmanuel Jesús Ramos Rozalén (Enjerr).
+Todos los derechos reservados.
+
+Los siguientes módulos, diseños, reglas y contenidos son creación original de
+Enmanuel Jesús Ramos Rozalén (Enjerr):
+- Interfaz web interactiva completa y su sistema de diseño visual metalizado
+  (`index.html`, `src/App.tsx`, `src/index.css`, `src/main.tsx`).
+- Árbol de decisiones expansivo y vocabulario dual Modo Cliente / Modo Arquitecto
+  (`src/data/decisionTree.ts`, `src/components/DecisionTree.tsx`).
+- Motor de recomendación arquitectónica, detector de conflictos/sobreingeniería,
+  estimador FinOps (CAPEX/OPEX/esfuerzo) y generador de ADR en Markdown
+  (`src/engine/recommender.ts`, `src/components/AnalysisPanel.tsx`).
+- Diagrama C4 dinámico en SVG (`src/components/DiagramC4.tsx`).
+- Generador y explorador interactivo del Blueprint de Construcción por capas
+  (Dominio, Aplicación e Infraestructura) (`src/components/BlueprintPanel.tsx`).
+- Firma y marca de agua de autoría (`src/components/Watermark.tsx`).
+
+Queda prohibida la reproducción, copia, distribución, sublicencia o uso comercial
+no autorizado de la aplicación, su diseño visual, su motor de reglas y sus
+componentes originales sin permiso expreso por escrito del autor.
+
+2. Librerías de terceros de código abierto (MIT)
+------------------------------------------------
+Esta aplicación utiliza librerías open-source licenciadas bajo la licencia MIT
+por sus respectivos autores:
+- React & React DOM (https://react.dev) — MIT License
+- Vite (https://vite.dev) — MIT License
+- Tailwind CSS (https://tailwindcss.com) — MIT License
+- Lucide Icons (https://lucide.dev) — ISC License
+- TypeScript (https://www.typescriptlang.org) — Apache-2.0 License

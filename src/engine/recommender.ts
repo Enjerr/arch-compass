@@ -768,7 +768,7 @@ ${analysis.blueprint.layers
 
 ---
 **Generado con ArchCompass**  
-**Autor:** Enmanuel Jesús Ramos Rozalén  
+**Copyright (c) 2026 Enmanuel Jesús Ramos Rozalén (Enjerr). Todos los derechos reservados.**  
 **GitHub:** https://github.com/Enjerr  
 **LinkedIn:** https://www.linkedin.com/in/enmanuel-jesus-ramos-rozalen-5948a5ba
 `;

@@ -30,21 +30,42 @@ interface AnalysisPanelProps {
 interface MetricBarProps {
   label: string;
   value: number;
-  colorClass: string;
+  barClass: string;
+  dotClass: string;
+  hint: string;
+  interpretation: string;
 }
 
-function MetricBar({ label, value, colorClass }: MetricBarProps) {
+function getScoreTier(value: number): string {
+  if (value <= 35) return 'Bajo';
+  if (value <= 69) return 'Moderado';
+  return 'Alto';
+}
+
+function MetricBar({ label, value, barClass, dotClass, hint, interpretation }: MetricBarProps) {
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-zinc-300">{label}</span>
-        <span className="font-mono font-semibold text-zinc-200">{value}/100</span>
+    <div className="space-y-1.5 rounded-xl border border-slate-700/35 bg-zinc-950/60 p-3">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="flex items-center gap-1.5 font-medium text-zinc-200">
+          <span className={`h-2.5 w-2.5 rounded-full ${dotClass}`} />
+          {label}
+        </span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+          <span className="rounded bg-zinc-800/90 px-1.5 py-0.5 text-[10px] text-zinc-300">
+            {getScoreTier(value)}
+          </span>
+          <strong className="text-white">{value}/100</strong>
+        </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800/90">
+      <div className="metal-bar-track h-2.5 w-full overflow-hidden rounded-full">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${colorClass}`}
+          className={`metal-bar-sheen h-full rounded-full transition-all duration-500 ${barClass}`}
           style={{ width: `${value}%` }}
         />
+      </div>
+      <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-400">
+        <span>{hint}</span>
+        <span className="shrink-0 text-zinc-300">{interpretation}</span>
       </div>
     </div>
   );
@@ -79,7 +100,7 @@ export function AnalysisPanel({
   return (
     <section className="flex flex-col gap-4">
       {/* 1. Export ADR Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-3.5 backdrop-blur-sm">
+      <div className="metal-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 backdrop-blur-sm">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/30">
             <FileText className="h-4 w-4" />
@@ -208,7 +229,7 @@ export function AnalysisPanel({
       )}
 
       {/* 4. FinOps & Estimador Dinámico */}
-      <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-4 backdrop-blur-sm">
+      <div className="metal-card rounded-2xl p-4 backdrop-blur-sm">
         <div className="mb-3 flex items-center gap-2">
           <Wallet className="h-4 w-4 text-emerald-400" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
@@ -217,7 +238,7 @@ export function AnalysisPanel({
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+          <div className="metal-card-inner rounded-xl p-3">
             <span className="text-[11px] text-zinc-400">CAPEX (Desarrollo Inicial)</span>
             <p className="mt-1 text-base font-bold text-white">
               {analysis.finops.capexMin.toLocaleString('es-ES')}€ –{' '}
@@ -226,7 +247,7 @@ export function AnalysisPanel({
             <span className="text-[10px] text-zinc-500">Rango orientativo llave en mano</span>
           </div>
 
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+          <div className="metal-card-inner rounded-xl p-3">
             <span className="text-[11px] text-zinc-400">OPEX (Cloud Mensual)</span>
             <p className="mt-1 text-base font-bold text-cyan-300">
               {analysis.finops.opexMin.toLocaleString('es-ES')}€ –{' '}
@@ -235,7 +256,7 @@ export function AnalysisPanel({
             <span className="text-[10px] text-zinc-500">Infraestructura, caché, BD e IA</span>
           </div>
 
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+          <div className="metal-card-inner rounded-xl p-3">
             <span className="text-[11px] text-zinc-400">Esfuerzo Estimado</span>
             <p className="mt-1 text-base font-bold text-violet-300">
               {analysis.finops.effortLabel}
@@ -249,33 +270,77 @@ export function AnalysisPanel({
           </div>
         </div>
 
-        {/* 4 Visual Impact Bars */}
-        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-zinc-800/80 pt-3.5 sm:grid-cols-2">
+        {/* 4 Metallic Wave Impact Bars */}
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-700/40 pt-3.5 sm:grid-cols-2">
           <MetricBar
             label="Complejidad Operativa"
             value={analysis.metrics.complexity}
-            colorClass="bg-amber-400"
+            barClass="metal-bar-gold"
+            dotClass="bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.7)]"
+            hint="Oro/Ámbar · Dificultad de arquitectura y ops"
+            interpretation="Menor = más simple"
           />
           <MetricBar
             label="Rendimiento y Escalabilidad"
             value={analysis.metrics.performance}
-            colorClass="bg-cyan-400"
+            barClass="metal-bar-chrome-cyan"
+            dotClass="bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.7)]"
+            hint="Cromo Cian · Capacidad de carga y latencia"
+            interpretation="Mayor = más potencia"
           />
           <MetricBar
             label="Time-to-Market (Velocidad)"
             value={analysis.metrics.timeToMarket}
-            colorClass="bg-emerald-400"
+            barClass="metal-bar-emerald"
+            dotClass="bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+            hint="Esmeralda · Rapidez para salir a producción"
+            interpretation="Mayor = más rápido"
           />
           <MetricBar
             label="Coste de Mantenimiento"
             value={analysis.metrics.maintenance}
-            colorClass="bg-rose-400"
+            barClass="metal-bar-copper"
+            dotClass="bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.7)]"
+            hint="Cobre/Rubí · Esfuerzo continuo evolutivo"
+            interpretation="Menor = más sostenible"
           />
+        </div>
+
+        {/* Legend for colors and score ranges */}
+        <div className="metal-card-inner mt-3 rounded-xl p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span>Significado de Colores y Puntuaciones (0–100)</span>
+            <span className="font-mono text-zinc-300">
+              0–35 Bajo · 36–69 Moderado · 70–100 Alto
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2 py-0.5 text-cyan-200">
+              <span className="h-2 w-2 rounded-full bg-cyan-400" />
+              Cian: Rendimiento, caché y nodos activos
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-2 py-0.5 text-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Esmeralda: Ganancias, datos y velocidad
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-amber-200">
+              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              Ámbar/Oro: Advertencias, sugerencias y complejidad
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/10 px-2 py-0.5 text-rose-200">
+              <span className="h-2 w-2 rounded-full bg-rose-400" />
+              Cobre/Rojo: Conflictos críticos y mantenimiento
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/35 bg-violet-500/10 px-2 py-0.5 text-violet-200">
+              <span className="h-2 w-2 rounded-full bg-violet-400" />
+              Violeta: IA/LLMs, interfaces y Blueprint
+            </span>
+          </div>
         </div>
       </div>
 
       {/* 5. Recomendación de Stack y Arquitectura */}
-      <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-4 backdrop-blur-sm">
+      <div className="metal-card rounded-2xl p-4 backdrop-blur-sm">
         <div className="mb-3 flex items-center gap-2">
           <Cpu className="h-4 w-4 text-cyan-400" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">
@@ -351,7 +416,7 @@ export function AnalysisPanel({
       </div>
 
       {/* 6. Matriz de Trade-offs */}
-      <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-4 backdrop-blur-sm">
+      <div className="metal-card rounded-2xl p-4 backdrop-blur-sm">
         <div className="mb-3 flex items-center gap-2">
           <Scale className="h-4 w-4 text-zinc-300" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-200">

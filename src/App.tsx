@@ -92,18 +92,18 @@ export function App() {
       />
 
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-700/40 bg-[#0b0d12]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/25 to-violet-500/25 text-cyan-300 ring-1 ring-cyan-500/40">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/25 via-slate-400/15 to-violet-500/25 text-cyan-200 ring-1 ring-cyan-400/40 shadow-[0_0_16px_rgba(34,211,238,0.18)]">
               <Compass className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-sm font-bold tracking-tight text-white sm:text-base">
+                <h1 className="metal-text text-sm font-bold tracking-tight sm:text-base">
                   ArchCompass
                 </h1>
-                <span className="hidden rounded-md border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 sm:inline-block">
+                <span className="hidden rounded-md border border-slate-700/60 bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-300 sm:inline-block">
                   Staff Architect & FinOps
                 </span>
               </div>
@@ -194,7 +194,7 @@ export function App() {
             <div
               role="tablist"
               aria-label="Vistas de análisis"
-              className="inline-flex w-full rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-1 backdrop-blur-sm sm:w-fit"
+              className="metal-card inline-flex w-full rounded-2xl p-1 backdrop-blur-sm sm:w-fit"
             >
               <button
                 type="button"

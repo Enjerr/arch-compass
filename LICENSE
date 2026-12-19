@@ -1,0 +1,27 @@
+ArchCompass — License & Copyright Notice
+All Rights Reserved (Original Application) & Third-Party Open Source Notices
+
+Copyright (c) 2026 Enmanuel Jesús Ramos Rozalén (Enjerr)
+GitHub: https://github.com/Enjerr
+LinkedIn: https://www.linkedin.com/in/enmanuel-jesus-ramos-rozalen-5948a5ba
+
+1. Original Software, UI, Rules Engine & Visual Design
+------------------------------------------------------
+All source code, architectural decision trees, FinOps estimation models,
+conflict detection rules, dynamic C4 SVG diagrams, Blueprint generators,
+documentation, and visual design elements created for ArchCompass are the
+exclusive intellectual property of Enmanuel Jesús Ramos Rozalén (Enjerr).
+
+Todos los derechos reservados / All rights reserved.
+
+No permission is granted to copy, modify, redistribute, republish, sublicense,
+or commercially exploit this application or its original components without
+prior written authorization from the copyright holder.
+
+See the accompanying `NOTICE` file for full attribution details.
+
+2. Third-Party Open Source Dependencies
+---------------------------------------
+Third-party packages listed in `package.json` (React, Vite, Tailwind CSS,
+Lucide Icons, TypeScript) remain governed by their respective open-source
+licenses (MIT, ISC, Apache-2.0).

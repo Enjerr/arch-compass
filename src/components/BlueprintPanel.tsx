@@ -67,7 +67,7 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
   return (
     <section className="flex flex-col gap-4">
       {/* Header Banner */}
-      <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4 backdrop-blur-sm">
+      <div className="metal-card rounded-2xl p-4 backdrop-blur-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-500/30">
@@ -115,7 +115,7 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
       {/* Package Tree + Inspector */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Left: Package & Class Explorer */}
-        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-3.5 backdrop-blur-sm xl:col-span-5">
+        <div className="metal-card rounded-2xl p-3.5 backdrop-blur-sm xl:col-span-5">
           <div className="mb-2.5 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Estructura de Paquetes
@@ -173,7 +173,7 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
         </div>
 
         {/* Right: Class / Interface / Methods Inspector */}
-        <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-4 backdrop-blur-sm xl:col-span-7">
+        <div className="metal-card rounded-2xl p-4 backdrop-blur-sm xl:col-span-7">
           {activeArtifact ? (
             <div className="flex flex-col gap-3.5">
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-zinc-800/80 pb-3">

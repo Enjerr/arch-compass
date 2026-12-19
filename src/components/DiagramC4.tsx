@@ -113,7 +113,7 @@ export function DiagramC4({ selectedIds, analysis, mode }: DiagramC4Props) {
         : 'API Gateway';
 
   return (
-    <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-4 backdrop-blur-sm">
+    <div className="metal-card rounded-2xl p-4 backdrop-blur-sm">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">

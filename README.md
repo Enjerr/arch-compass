@@ -55,6 +55,14 @@ Al hacer `push` a la rama `main` (con GitHub Pages configurado en **Settings →
 
 ## Autor
 
-- **Nombre:** Enmanuel Jesús Ramos Rozalén
+- **Nombre:** Enmanuel Jesús Ramos Rozalén (`Enjerr`)
 - **GitHub:** [https://github.com/Enjerr](https://github.com/Enjerr)
 - **LinkedIn:** [https://www.linkedin.com/in/enmanuel-jesus-ramos-rozalen-5948a5ba](https://www.linkedin.com/in/enmanuel-jesus-ramos-rozalen-5948a5ba)
+
+---
+
+## Derechos de Autor y Licencia
+
+Copyright (c) 2026 **Enmanuel Jesús Ramos Rozalén (Enjerr)**. **Todos los derechos reservados.**
+
+La interfaz web, el sistema de diseño visual, el árbol de decisiones, el motor FinOps/conflictos, el diagrama C4 dinámico y el Blueprint de Construcción son obra original del autor. Consulta [LICENSE](LICENSE) y [NOTICE](NOTICE) para más detalles y atribuciones de librerías open-source (React, Vite, Tailwind CSS, Lucide Icons, TypeScript).

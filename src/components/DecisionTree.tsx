@@ -127,7 +127,7 @@ export function DecisionTree({
   return (
     <section className="flex flex-col gap-4">
       {/* Quick Presets & Reset Bar */}
-      <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-3.5 backdrop-blur-sm">
+      <div className="metal-card rounded-2xl p-3.5 backdrop-blur-sm">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Escenarios Preconfigurados
@@ -173,7 +173,7 @@ export function DecisionTree({
       </div>
 
       {/* Root Node: Nuevo Proyecto */}
-      <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-4 backdrop-blur-sm">
+      <div className="metal-card rounded-2xl p-4 backdrop-blur-sm">
         <button
           type="button"
           onClick={() => setRootExpanded((prev) => !prev)}

@@ -3,12 +3,14 @@ import { Github, Linkedin, Compass } from 'lucide-react';
 export function Watermark() {
   return (
     <aside
-      aria-label="Firma del autor"
-      className="fixed bottom-3 right-3 z-50 flex items-center gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/80 px-3.5 py-2 text-xs text-zinc-400 shadow-2xl backdrop-blur-md transition-colors hover:border-zinc-700 hover:bg-zinc-950/95"
+      aria-label="Firma del autor y derechos de autor"
+      className="metal-card fixed bottom-3 right-3 z-50 flex items-center gap-3 rounded-xl px-3.5 py-2 text-xs text-zinc-400 backdrop-blur-md transition-colors hover:border-slate-500/40"
     >
-      <div className="flex items-center gap-1.5 text-zinc-300">
+      <div className="flex items-center gap-1.5 text-zinc-200">
         <Compass className="h-3.5 w-3.5 text-cyan-400" />
-        <span className="font-medium tracking-tight">Enmanuel Jesús Ramos Rozalén</span>
+        <span className="font-medium tracking-tight">
+          © 2026 Enmanuel Jesús Ramos Rozalén
+        </span>
       </div>
       <span className="h-3.5 w-px bg-zinc-800" aria-hidden="true" />
       <div className="flex items-center gap-2">
