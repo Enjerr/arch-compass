@@ -1,4 +1,4 @@
-import { DECISION_NODES, NODE_MAP, type DecisionNode, type ViewMode } from '../data/decisionTree';
+import { DECISION_NODES, NODE_MAP, type DecisionNode, type ViewMode } from '../data/decisionTree.ts';
 
 export type ConflictSeverity = 'critical' | 'warning';
 
@@ -132,7 +132,7 @@ export function analyzeArchitecture(selectedIds: string[]): ArchitectureAnalysis
         'Garantizar latencia <50ms global exige replicación de datos multi-región, Edge compute y tráfico inter-región que disparan el OPEX mensual por encima de un marco FinOps Lean.',
       mitigation:
         'Mantén una única región cloud cercana a tu mercado principal y apóyate en CDN Edge (Cloudflare) para activos estáticos y respuestas públicas cacheables.',
-      involvedNodeIds: ['budget-tight', 'perf-lat-sub50'],
+      involvedNodeIds: ['budget-tight', has('perf-lat-sub50') ? 'perf-lat-sub50' : 'budget-scale'],
     });
   }
 
