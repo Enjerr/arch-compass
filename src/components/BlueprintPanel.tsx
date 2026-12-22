@@ -4,7 +4,9 @@ import {
   Check,
   Code2,
   Copy,
+  Database,
   FileCode2,
+  FlaskConical,
   FolderTree,
   Layers,
   Plug,
@@ -26,14 +28,23 @@ interface BlueprintPanelProps {
 
 const KIND_BADGES: Record<BlueprintArtifact['kind'], string> = {
   Entity: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+  ValueObject: 'border-teal-500/40 bg-teal-500/15 text-teal-300',
+  Event: 'border-fuchsia-500/40 bg-fuchsia-500/15 text-fuchsia-300',
   Interface: 'border-violet-500/40 bg-violet-500/15 text-violet-300',
   Service: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300',
   Controller: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
   Adapter: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+  Mapper: 'border-orange-500/40 bg-orange-500/15 text-orange-300',
+  Contract: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
+  Migration: 'border-lime-500/40 bg-lime-500/15 text-lime-300',
   Config: 'border-zinc-600/60 bg-zinc-800/80 text-zinc-200',
+  Test: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
 };
 
-const LAYER_META = {
+const LAYER_META: Record<
+  BlueprintLayerId,
+  { icon: typeof Shield; accent: string; shortLabel: string }
+> = {
   domain: {
     icon: Shield,
     accent: 'border-emerald-500/35 bg-emerald-950/15 text-emerald-300',
@@ -47,12 +58,27 @@ const LAYER_META = {
   infrastructure: {
     icon: Server,
     accent: 'border-amber-500/35 bg-amber-950/15 text-amber-300',
-    shortLabel: 'Infraestructura',
+    shortLabel: 'Infra',
+  },
+  platform: {
+    icon: Database,
+    accent: 'border-indigo-500/35 bg-indigo-950/15 text-indigo-300',
+    shortLabel: 'Plataforma',
+  },
+  testing: {
+    icon: FlaskConical,
+    accent: 'border-rose-500/35 bg-rose-950/15 text-rose-300',
+    shortLabel: 'Tests',
   },
 };
 
 function formatBlueprintTree(blueprint: SoftwareBlueprint): string {
-  const lines: string[] = [`${blueprint.basePackage} (${blueprint.stackLabel})`, ''];
+  const lines: string[] = [
+    `${blueprint.basePackage} (${blueprint.stackLabel})`,
+    'Módulos:',
+    ...blueprint.modules.map((m) => `  - ${m}`),
+    '',
+  ];
   for (const layer of blueprint.layers) {
     lines.push(`[${layer.title}]`);
     for (const artifact of layer.artifacts) {
@@ -164,8 +190,20 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
           </div>
         </div>
 
+        {/* Multi-Module Industrial Layout */}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {blueprint.modules.map((mod) => (
+            <span
+              key={mod}
+              className="rounded-md border border-slate-700/60 bg-zinc-950/75 px-2 py-0.5 font-mono text-[10px] text-slate-300"
+            >
+              {mod}
+            </span>
+          ))}
+        </div>
+
         {/* Dependency Rule Flow */}
-        <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {blueprint.layers.map((layer) => {
             const meta = LAYER_META[layer.id];
             const Icon = meta.icon;
@@ -224,7 +262,7 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              {(['all', 'domain', 'application', 'infrastructure'] as const).map((id) => {
+              {(['all', 'domain', 'application', 'infrastructure', 'platform', 'testing'] as const).map((id) => {
                 const isSelected = layerFilter === id;
                 const label = id === 'all' ? 'Todas' : LAYER_META[id].shortLabel;
                 return (

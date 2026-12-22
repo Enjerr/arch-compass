@@ -81,9 +81,14 @@ describe('analyzeArchitecture — recommendations, blueprint & FinOps', () => {
 
     const infraArtifacts =
       result.blueprint.layers.find((l) => l.id === 'infrastructure')?.artifacts.map((a) => a.name) ?? [];
-    assert.ok(infraArtifacts.includes('KafkaOrderEventAdapter.java'));
+    const platformArtifacts =
+      result.blueprint.layers.find((l) => l.id === 'platform')?.artifacts.map((a) => a.name) ?? [];
+    assert.ok(infraArtifacts.includes('KafkaOutboxEventPublisher.java'));
+    assert.ok(infraArtifacts.includes('KafkaOrderConsumer.java'));
     assert.ok(infraArtifacts.includes('RedisOrderCacheAdapter.java'));
-    assert.ok(infraArtifacts.includes('Dockerfile & k8s-deployment.yaml'));
+    assert.ok(platformArtifacts.includes('openapi.yaml'));
+    assert.ok(platformArtifacts.includes('001-create-orders.yaml'));
+    assert.ok(platformArtifacts.includes('Dockerfile & k8s-deployment.yaml'));
   });
 
   it('always returns valid FinOps ranges and clamped 0-100 impact metrics', () => {
@@ -108,11 +113,16 @@ describe('analyzeArchitecture — recommendations, blueprint & FinOps', () => {
     assert.match(md, /Event Streaming \(Apache Kafka\)/);
   });
 
-  it('produces complete 3-layer blueprints with unique IDs, methods, and code for every preset', () => {
+  it('produces complete 5-layer industrial blueprints with unique IDs, methods, and code for every preset', () => {
     for (const preset of PRESET_SCENARIOS) {
       const { blueprint } = analyzeArchitecture(preset.nodeIds);
       const layerIds = blueprint.layers.map((l) => l.id);
-      assert.deepEqual(layerIds, ['domain', 'application', 'infrastructure'], preset.id);
+      assert.deepEqual(
+        layerIds,
+        ['domain', 'application', 'infrastructure', 'platform', 'testing'],
+        preset.id,
+      );
+      assert.ok(blueprint.modules.length >= 4, `${preset.id} should list industrial modules`);
 
       const seenIds = new Set<string>();
       for (const layer of blueprint.layers) {
