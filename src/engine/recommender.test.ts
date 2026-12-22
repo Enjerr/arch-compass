@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { PRESET_SCENARIOS } from '../data/decisionTree.ts';
 import { analyzeArchitecture, generateAdrMarkdown } from './recommender.ts';
 
 describe('analyzeArchitecture — conflict detection', () => {
@@ -105,5 +106,24 @@ describe('analyzeArchitecture — recommendations, blueprint & FinOps', () => {
     assert.match(md, /Blueprint de Construcción/);
     assert.match(md, /Copyright \(c\) 2026 Enmanuel Jesús Ramos Rozalén \(Enjerr\)/);
     assert.match(md, /Event Streaming \(Apache Kafka\)/);
+  });
+
+  it('produces complete 3-layer blueprints with unique IDs, methods, and code for every preset', () => {
+    for (const preset of PRESET_SCENARIOS) {
+      const { blueprint } = analyzeArchitecture(preset.nodeIds);
+      const layerIds = blueprint.layers.map((l) => l.id);
+      assert.deepEqual(layerIds, ['domain', 'application', 'infrastructure'], preset.id);
+
+      const seenIds = new Set<string>();
+      for (const layer of blueprint.layers) {
+        assert.ok(layer.artifacts.length > 0, `${preset.id}:${layer.id} should not be empty`);
+        for (const artifact of layer.artifacts) {
+          assert.ok(!seenIds.has(artifact.id), `duplicate artifact id ${artifact.id}`);
+          seenIds.add(artifact.id);
+          assert.ok(artifact.methods.length > 0, `${artifact.name} should define methods`);
+          assert.ok(artifact.codeSnippet.trim().length > 0, `${artifact.name} should include code`);
+        }
+      }
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Check,
@@ -8,11 +8,16 @@ import {
   FolderTree,
   Layers,
   Plug,
+  Search,
   Server,
   Shield,
 } from 'lucide-react';
 import type { ViewMode } from '../data/decisionTree';
-import type { BlueprintArtifact, SoftwareBlueprint } from '../engine/recommender';
+import type {
+  BlueprintArtifact,
+  BlueprintLayerId,
+  SoftwareBlueprint,
+} from '../engine/recommender';
 
 interface BlueprintPanelProps {
   blueprint: SoftwareBlueprint;
@@ -32,36 +37,87 @@ const LAYER_META = {
   domain: {
     icon: Shield,
     accent: 'border-emerald-500/35 bg-emerald-950/15 text-emerald-300',
+    shortLabel: 'Dominio',
   },
   application: {
     icon: Layers,
     accent: 'border-cyan-500/35 bg-cyan-950/15 text-cyan-300',
+    shortLabel: 'Aplicación',
   },
   infrastructure: {
     icon: Server,
     accent: 'border-amber-500/35 bg-amber-950/15 text-amber-300',
+    shortLabel: 'Infraestructura',
   },
 };
 
+function formatBlueprintTree(blueprint: SoftwareBlueprint): string {
+  const lines: string[] = [`${blueprint.basePackage} (${blueprint.stackLabel})`, ''];
+  for (const layer of blueprint.layers) {
+    lines.push(`[${layer.title}]`);
+    for (const artifact of layer.artifacts) {
+      lines.push(`  ├── ${artifact.name} (${artifact.kind}) — ${artifact.packagePath}`);
+      for (const method of artifact.methods) {
+        lines.push(`  │     • ${method}`);
+      }
+    }
+    lines.push('');
+  }
+  return lines.join('\n').trim();
+}
+
 export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
-  const allArtifacts = blueprint.layers.flatMap((l) => l.artifacts);
-  const [selectedId, setSelectedId] = useState<string>(allArtifacts[0]?.id ?? '');
+  const [layerFilter, setLayerFilter] = useState<'all' | BlueprintLayerId>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedTree, setCopiedTree] = useState(false);
+
+  const filteredLayers = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return blueprint.layers
+      .filter((layer) => layerFilter === 'all' || layer.id === layerFilter)
+      .map((layer) => ({
+        ...layer,
+        artifacts: layer.artifacts.filter((artifact) => {
+          if (!query) return true;
+          return (
+            artifact.name.toLowerCase().includes(query) ||
+            artifact.packagePath.toLowerCase().includes(query) ||
+            artifact.kind.toLowerCase().includes(query) ||
+            artifact.methods.some((m) => m.toLowerCase().includes(query))
+          );
+        }),
+      }))
+      .filter((layer) => layer.artifacts.length > 0);
+  }, [blueprint.layers, layerFilter, searchQuery]);
+
+  const visibleArtifacts = useMemo(
+    () => filteredLayers.flatMap((layer) => layer.artifacts),
+    [filteredLayers],
+  );
+
+  const [selectedId, setSelectedId] = useState<string>(visibleArtifacts[0]?.id ?? '');
 
   useEffect(() => {
-    if (!allArtifacts.some((a) => a.id === selectedId)) {
-      setSelectedId(allArtifacts[0]?.id ?? '');
+    if (!visibleArtifacts.some((a) => a.id === selectedId)) {
+      setSelectedId(visibleArtifacts[0]?.id ?? '');
     }
-  }, [allArtifacts, selectedId]);
+  }, [visibleArtifacts, selectedId]);
 
   const activeArtifact =
-    allArtifacts.find((a) => a.id === selectedId) ?? allArtifacts[0] ?? null;
+    visibleArtifacts.find((a) => a.id === selectedId) ?? visibleArtifacts[0] ?? null;
 
   const handleCopyCode = async () => {
     if (!activeArtifact) return;
     await navigator.clipboard.writeText(activeArtifact.codeSnippet);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
+  };
+
+  const handleCopyTree = async () => {
+    await navigator.clipboard.writeText(formatBlueprintTree(blueprint));
+    setCopiedTree(true);
+    setTimeout(() => setCopiedTree(false), 2000);
   };
 
   return (
@@ -84,9 +140,28 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
               </p>
             </div>
           </div>
-          <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-medium text-cyan-200">
-            {blueprint.isJavaSpring ? 'Java 21 / Spring Boot 3' : 'TypeScript / Node.js'}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyTree}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/70 bg-slate-900/70 px-3 py-1 text-[11px] font-medium text-slate-200 transition hover:border-cyan-400/60 hover:text-cyan-200"
+            >
+              {copiedTree ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  Árbol copiado
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  Copiar árbol
+                </>
+              )}
+            </button>
+            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-medium text-cyan-200">
+              {blueprint.isJavaSpring ? 'Java 21 / Spring Boot 3' : 'TypeScript / Node.js'}
+            </span>
+          </div>
         </div>
 
         {/* Dependency Rule Flow */}
@@ -94,19 +169,29 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
           {blueprint.layers.map((layer) => {
             const meta = LAYER_META[layer.id];
             const Icon = meta.icon;
+            const isActiveFilter = layerFilter === layer.id;
             return (
-              <div
+              <button
                 key={layer.id}
-                className={`rounded-xl border p-2.5 ${meta.accent}`}
+                type="button"
+                onClick={() => setLayerFilter(isActiveFilter ? 'all' : layer.id)}
+                className={`rounded-xl border p-2.5 text-left transition ${meta.accent} ${
+                  isActiveFilter ? 'ring-1 ring-white/50' : 'hover:brightness-110'
+                }`}
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{layer.title}</span>
+                <div className="flex items-center justify-between gap-1.5 text-xs font-semibold">
+                  <span className="flex items-center gap-1.5">
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{layer.title}</span>
+                  </span>
+                  <span className="rounded bg-black/25 px-1.5 py-0.5 text-[10px]">
+                    {layer.artifacts.length}
+                  </span>
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-zinc-300">
                   {mode === 'client' ? layer.clientSummary : layer.architectSummary}
                 </p>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -116,60 +201,103 @@ export function BlueprintPanel({ blueprint, mode }: BlueprintPanelProps) {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Left: Package & Class Explorer */}
         <div className="metal-card rounded-2xl p-3.5 backdrop-blur-sm xl:col-span-5">
-          <div className="mb-2.5 flex items-center justify-between">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Estructura de Paquetes
             </span>
-            <span className="text-[10px] text-zinc-500">{allArtifacts.length} artefactos</span>
+            <span className="text-[10px] text-zinc-500">
+              {visibleArtifacts.length} artefactos
+            </span>
           </div>
 
-          <div className="space-y-3">
-            {blueprint.layers.map((layer) => (
-              <div key={layer.id} className="space-y-1">
-                <div className="text-[11px] font-semibold text-zinc-300">{layer.title}</div>
-                <div className="space-y-1 border-l border-zinc-800 pl-2.5">
-                  {layer.artifacts.map((artifact) => {
-                    const isSelected = activeArtifact?.id === artifact.id;
-                    return (
-                      <button
-                        key={artifact.id}
-                        type="button"
-                        onClick={() => setSelectedId(artifact.id)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
-                          isSelected
-                            ? 'border-cyan-500/60 bg-cyan-950/30 text-white'
-                            : 'border-zinc-800/80 bg-zinc-950/50 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900'
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          {artifact.kind === 'Interface' ? (
-                            <Plug className="h-3.5 w-3.5 shrink-0 text-violet-400" />
-                          ) : artifact.kind === 'Entity' ? (
-                            <Box className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                          ) : (
-                            <FileCode2 className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-                          )}
-                          <div className="min-w-0">
-                            <div className="truncate font-mono text-xs font-medium">
-                              {artifact.name}
-                            </div>
-                            <div className="truncate font-mono text-[10px] text-zinc-500">
-                              {artifact.packagePath}
+          {/* Search & Layer Filter */}
+          <div className="mb-3 space-y-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar clase, interfaz o método..."
+                className="w-full rounded-lg border border-slate-700/60 bg-zinc-950/80 py-1.5 pl-8 pr-2.5 text-xs text-zinc-200 placeholder-zinc-500 outline-none transition focus:border-cyan-400/60"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['all', 'domain', 'application', 'infrastructure'] as const).map((id) => {
+                const isSelected = layerFilter === id;
+                const label = id === 'all' ? 'Todas' : LAYER_META[id].shortLabel;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setLayerFilter(id)}
+                    className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition ${
+                      isSelected
+                        ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
+                        : 'border-zinc-800 bg-zinc-950/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {filteredLayers.length === 0 ? (
+            <p className="rounded-lg border border-zinc-800 bg-zinc-950/50 p-3 text-center text-xs text-zinc-500">
+              No hay clases o métodos que coincidan con «{searchQuery}».
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {filteredLayers.map((layer) => (
+                <div key={layer.id} className="space-y-1">
+                  <div className="text-[11px] font-semibold text-zinc-300">{layer.title}</div>
+                  <div className="space-y-1 border-l border-zinc-800 pl-2.5">
+                    {layer.artifacts.map((artifact) => {
+                      const isSelected = activeArtifact?.id === artifact.id;
+                      return (
+                        <button
+                          key={artifact.id}
+                          type="button"
+                          onClick={() => setSelectedId(artifact.id)}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                            isSelected
+                              ? 'border-cyan-500/60 bg-cyan-950/30 text-white'
+                              : 'border-zinc-800/80 bg-zinc-950/50 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-900'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            {artifact.kind === 'Interface' ? (
+                              <Plug className="h-3.5 w-3.5 shrink-0 text-violet-400" />
+                            ) : artifact.kind === 'Entity' ? (
+                              <Box className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                            ) : (
+                              <FileCode2 className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="truncate font-mono text-xs font-medium">
+                                {artifact.name}
+                              </div>
+                              <div className="truncate font-mono text-[10px] text-zinc-500">
+                                {artifact.packagePath}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold ${KIND_BADGES[artifact.kind]}`}
-                        >
-                          {artifact.kind}
-                        </span>
-                      </button>
-                    );
-                  })}
+                          <span
+                            className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-semibold ${KIND_BADGES[artifact.kind]}`}
+                          >
+                            {artifact.kind}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right: Class / Interface / Methods Inspector */}
